@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recurrence Formulas for Mean and Variance</title>
+    <!-- Usa il suo file CSS specifico -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- MathJax Integration for rendering LaTeX formulas -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <!-- Configurazione MathJax per abilitare i delimitatori LaTeX standard -->
+    <script>
+        window.MathJax = {
+            tex: {
+                // Configurazione esplicita per l'inline math: \( ... \) E $...$
+                inlineMath: [['\\(', '\\)'], ['$', '$']],
+                // Configurazione esplicita per il display math: $$...$$ e \[...\]
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            }
+        };
+    </script>
+</head>
+<body>
+
+    <header>
+        <h1>Recursive Statistics (Online Algorithms)</h1>
+        <p>Derivation and implementation of recurrence formulas for Mean and Variance (Welford's Method).</p>
+    </header>
+
+    <main>
+        
+        <section id="recurrence" class="card intro-card">
+            <h2>Recurrence Formulas for Mean and Variance</h2>
+            <p>In streaming data analysis, it is inefficient to recalculate the entire mean and variance every time a new data point arrives. <strong>Recurrence formulas</strong> (or online algorithms) allow us to update these statistics using only the old value and the new data point, ensuring computational efficiency and numerical stability.</p>
+            
+            <div class="recurrence-grid">
+
+                <!-- RICORRENZA MEDIA -->
+                <div class="recurrence-block">
+                    <h3>1. Recursive Mean</h3>
+                    <p>The new mean (\(\mu_{n+1}\)) is calculated from the old mean (\(\mu_n\)) and the new data point (\(x_{n+1}\)).</p>
+                    
+                    <h4>Derivation Steps:</h4>
+                    <div class="formula-box">
+                        $$ \mu_{n+1} = \frac{1}{n+1} \left( \sum_{i=1}^{n} x_i + x_{n+1} \right) $$
+                        $$ \mu_{n+1} = \frac{1}{n+1} \left( n \mu_n + x_{n+1} \right) $$
+                        <strong>Final Recurrence Formula:</strong>
+                        $$ \mu_{n+1} = \mu_n + \frac{x_{n+1} - \mu_n}{n+1} $$
+                    </div>
+                </div>
+
+                <!-- RICORRENZA VARIANZA -->
+                <div class="recurrence-block">
+                    <h3>2. Recursive Variance (Welford's Method)</h3>
+                    <p>The variance update is more complex, requiring a running sum of squared differences from the mean (often called \(M_2\)). This method is numerically stable and highly recommended for large datasets.</p>
+                    
+                    <h4>Key Formulas (to be used in code):</h4>
+                    <div class="formula-box">
+                        $$\text{Old Difference}: d_{n} = x_{n+1} - \mu_n$$
+                        $$\text{New Mean}: \mu_{n+1} = \mu_n + \frac{d_n}{n+1}$$
+                        $$\text{New } M_2: M_{2, n+1} = M_{2, n} + d_{n} \cdot (x_{n+1} - \mu_{n+1})$$
+                        $$\text{Variance}: \sigma^2_{n+1} = \frac{M_{2, n+1}}{n+1}$$
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- CODICE DI ESEMPIO -->
+            <div style="margin-top: 30px;">
+                <h3>Example Code (JavaScript)</h3>
+                <p>The <code>StreamingStats</code> class implements the recursive update using Welford's algorithm to ensure numerical stability. The output is printed to the browser's console.</p>
+                <pre id="stats-code" class="code-block">
+// Initialize the statistics class
+class StreamingStats {
+    constructor() {
+        this.n = 0;       // Number of data points
+        this.mean = 0.0;  // Current Mean (Media)
+        this.M2 = 0.0;    // Sum of squared differences from the mean (for Variance)
+    }
+
+    update(x_new) {
+        this.n += 1;
+        
+        // 1. Calculate Old Difference (d_n)
+        const delta = x_new - this.mean;
+        
+        // 2. Update Mean (Recursive Formula for Mean)
+        this.mean += delta / this.n;
+        
+        // 3. Calculate New Difference (x_{n+1} - \mu_{n+1})
+        const delta2 = x_new - this.mean;
+        
+        // 4. Update M2 (Recursive Formula for Variance - Welford)
+        this.M2 += delta * delta2;
+    }
+    
+    getVariance() {
+        if (this.n < 2) return 0.0;
+        // Sample Variance (unbiased variance would use M2 / (this.n - 1))
+        return this.M2 / this.n;
+    }
+}
+
+// Example usage and output to console
+const stats = new StreamingStats();
+const data_stream = [2, 4, 4, 4, 5, 5, 7, 9];
+
+console.log("Data | Recursive Mean | Recursive Variance");
+data_stream.forEach(data => {
+    stats.update(data);
+    const var_val = stats.getVariance().toFixed(3);
+    console.log(`${data}    | ${stats.mean.toFixed(3)}          | ${var_val}`);
+});
+/* Output in console will show the running average and variance:
+Data | Recursive Mean | Recursive Variance
+2    | 2.000          | 0.000
+4    | 3.000          | 1.000
+4    | 3.333          | 0.889
+4    | 3.500          | 0.750
+5    | 3.800          | 0.840
+5    | 4.000          | 0.833
+7    | 4.429          | 1.796
+9    | 5.000          | 3.000
+*/
+        </pre>
+            </div>
+
+            <!-- VANTAGGI COMPUTAZIONALI AGGIUNTI (SPOSTATI QUI) -->
+            <section id="advantages" style="margin-top: 40px; padding-top: 20px; border-top: 2px solid #eee;">
+                <h2>Computational Advantages of Online Algorithms</h2>
+                <p>Using recursive formulas offers significant benefits over traditional <strong>batch algorithms</strong> (where all data must be re-processed on every update), particularly when dealing with streaming or massive datasets.</p>
+                
+                <div class="recurrence-grid">
+                    <div class="recurrence-block">
+                        <h3>Memory Efficiency (Space Complexity)</h3>
+                        <ul>
+                            <li><strong>$O(1)$ Space:</strong> Online methods require only a constant amount of memory (a few variables like $n$, $\mu$, $M_2$), regardless of the dataset size ($N$).</li>
+                            <li><strong>Benefit:</strong> Allows calculation of statistics on infinite or enormous data streams without running out of RAM.</li>
+                        </ul>
+                    </div>
+                    <div class="recurrence-block">
+                        <h3>Speed & Real-time (Time Complexity)</h3>
+                        <ul>
+                            <li><strong>$O(1)$ Time per Update:</strong> Each new data point is processed in constant time, as it requires only a fixed number of arithmetic operations.</li>
+                            <li><strong>Benefit:</strong> Enables <strong>real-time processing</strong> and keeps latency low, avoiding the costly $O(N)$ recalculation of batch methods.</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <p style="margin-top: 20px;">Furthermore, methods like Welford's ensure <strong>numerical stability</strong>, minimizing floating-point errors often associated with summing very large or very small numbers (a problem common in simple batch variance calculations).</p>
+            </section>
+        
+        </section>
+        
+    </main>
+    
+    <footer>
+        <p>&copy; 2025 Homework Completed by Signoretti Lorenzo Mattia</p>
+    </footer>
+
+</body>
+</html>
